@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Landslide Early Warning System</title>
+  <link rel="stylesheet" href="https://unpkg.com" />
+  <style>
+    body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 20px; background: #f0f4f8; color: #1e293b; text-align: center; }
+    .container { max-width: 750px; margin: auto; background: white; padding: 25px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    h1 { color: #0f172a; margin-bottom: 5px; font-size: 24px; }
+    .subtitle { color: #64748b; font-size: 14px; margin-bottom: 20px; }
+    .status-box { padding: 25px; border-radius: 12px; font-size: 22px; font-weight: bold; color: white; background: #10b981; transition: 0.3s; margin-bottom: 20px; }
+    .status-warning { background: #f59e0b; }
+    .status-danger { background: #ef4444; animation: blink 0.8s infinite; }
+    @keyframes blink { 50% { opacity: 0.6; } }
+    .metrics { display: flex; gap: 15px; justify-content: center; margin-bottom: 20px; }
+    .card { flex: 1; background: #f8fafc; padding: 15px; border-radius: 12px; border: 1px solid #e2e8f0; }
+    .card h3 { margin: 0; font-size: 14px; color: #64748b; }
+    .card p { margin: 10px 0 0; font-size: 28px; font-weight: bold; color: #0f172a; }
+    #map-section { display: none; margin-top: 20px; text-align: left; border-top: 2px dashed #ef4444; padding-top: 15px; }
+    #map { height: 320px; width: 100%; border-radius: 12px; margin-top: 10px; border: 2px solid #ef4444; }
+    .btn-alarm { background: #334155; color: white; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-size: 14px; margin-bottom: 15px; }
+    .btn-alarm.active { background: #10b981; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>🌍 Smart Landslide Early Warning System</h1>
+  <div class="subtitle">Real-time Vibration & Soil Moisture Monitoring with False-Alarm Filter</div>
+
+  <button id="soundBtn" class="btn-alarm" onclick="enableAudio()">🔇 Click here to Enable Siren Audio</button>
+
+  <div id="statusBox" class="status-box">
+    ✅ SAFE: Ground Conditions Normal
+  </div>
+
+  <div class="metrics">
+    <div class="card">
+      <h3>GROUND VIBRATION</h3>
+      <p><span id="vibVal">0.00</span> m/s²</p>
+    </div>
+    <div class="card">
+      <h3>SOIL MOISTURE</h3>
+      <p><span id="soilVal">0</span> %</p>
+    </div>
+  </div>
+
+  <div id="filterNote" style="font-size: 13px; color: #475569; background: #f1f5f9; padding: 10px; border-radius: 8px;">
+    🛡️ <b>AI Filter Status:</b> Monitoring continuous tremor duration to prevent false alarms from passing vehicles.
+  </div>
+
+  <div id="map-section">
+    <h3 style="color: #dc2626; margin: 0;">🚨 EMERGENCY EVACUATION ROUTE (SAFE PATH)</h3>
+    <p style="font-size: 14px; margin: 5px 0;">Follow the <b>green safe route</b> away from the landslide slope to the nearest Community Shelter.</p>
+    <div id="map"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com"></script>
+<script>
+  const channelID = "3632749";
+  const readAPIKey = "S1XVNC5239JMPKHS";
+
+  let audioEnabled = false;
+  let highVibCount = 0;
+  let mapInitialized = false;
+  let map;
+
+  function enableAudio() {
+    audioEnabled = true;
+    const btn = document.getElementById("soundBtn");
+    btn.innerText = "🔊 Siren Audio Armed & Ready";
+    btn.classList.add("active");
+  }
+
+  function playSiren() {
+    if (!audioEnabled) return;
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(650, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(950, ctx.currentTime + 0.4);
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.45);
+  }
+
+  function initMap() {
+    if (mapInitialized) return;
+    mapInitialized = true;
+    const dangerZone = [12.3365, 109.1860];
+    const safeShelter = [12.3320, 109.1925];
+
+    map = L.map('map').setView([12.3342, 109.1892], 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    L.circle(dangerZone, { color: 'red', fillColor: '#f03', fillOpacity: 0.4, radius: 180 })
+      .addTo(map).bindPopup("<b>⚠️ High-Risk Landslide Slope</b>").openPopup();
+
+    L.marker(safeShelter).addTo(map)
+      .bindPopup("<b>🏫 Safe Evacuation Shelter</b>");
+
+    const safeRoute = [
+      [12.3360, 109.1865],
+      [12.3345, 109.1885],
+      [12.3330, 109.1905],
+      safeShelter
+    ];
+    L.polyline(safeRoute, { color: '#10b981', weight: 6 }).addTo(map);
+  }
+
+  async function fetchData() {
+    try {
+      const host = "api." + "thingspeak" + ".com";
+      const url = `https://${host}/channels/${channelID}/feeds/last.json?api_key=${readAPIKey}`;
+      const res = await fetch(url);
+      const data = await res.json();
+
+      const vib = parseFloat(data.field1) || 0;
+      const soil = parseInt(data.field2) || 0;
+
+      document.getElementById("vibVal").innerText = vib.toFixed(2);
+      document.getElementById("soilVal").innerText = soil;
+
+      const dangerThreshold = soil > 70 ? 2.5 : 4.0;
+      const statusBox = document.getElementById("statusBox");
+      const filterNote = document.getElementById("filterNote");
+      const mapSection = document.getElementById("map-section");
+
+      if (vib >= dangerThreshold) {
+        highVibCount++;
+        if (highVibCount === 1) {
+          statusBox.className = "status-box status-warning";
+          statusBox.innerText = "⚠️ CAUTION: Sudden Tremor Detected (Verifying...)";
+          filterNote.innerHTML = "🛡️ <b>AI Filter Active:</b> Checking if vibration persists to rule out heavy trucks.";
+        } else {
+          statusBox.className = "status-box status-danger";
+          statusBox.innerText = "🚨 DANGER: HIGH LANDSLIDE RISK! EVACUATE NOW!";
+          filterNote.innerHTML = "🚨 <b>CONFIRMED:</b> Sustained ground movement detected. Evacuation map unlocked.";
+          mapSection.style.display = "block";
+          initMap();
+          setTimeout(() => { map.invalidateSize(); }, 200);
+          playSiren();
+        }
+      } else {
+        highVibCount = 0;
+        statusBox.className = "status-box";
+        statusBox.innerText = "✅ SAFE: Ground Conditions Normal";
+        filterNote.innerHTML = `🛡️ <b>AI Filter Status:</b> Normal. Current trigger threshold is <b>${dangerThreshold} m/s²</b> (adjusted by ${soil}% soil moisture).`;
+        mapSection.style.display = "none";
+      }
+    } catch (e) {
+      console.log("Waiting for data...", e);
+    }
+  }
+
+  setInterval(fetchData, 4000);
+  fetchData();
+</script>
+</body>
+</html>
