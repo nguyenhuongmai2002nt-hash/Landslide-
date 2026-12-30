@@ -20,8 +20,12 @@
     .card p { margin: 10px 0 0; font-size: 28px; font-weight: bold; color: #0f172a; }
     #map-section { display: none; margin-top: 20px; text-align: left; border-top: 2px dashed #ef4444; padding-top: 15px; }
     #map { height: 320px; width: 100%; border-radius: 12px; margin-top: 10px; border: 2px solid #ef4444; }
-    .btn-alarm { background: #334155; color: white; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-size: 14px; margin-bottom: 15px; }
-    .btn-alarm.active { background: #10b981; }
+    .controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 15px; }
+    .btn { border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; color: white; transition: 0.2s; }
+    .btn-sound { background: #334155; }
+    .btn-sound.active { background: #10b981; }
+    .btn-demo { background: #dc2626; }
+    .btn-demo.active { background: #475569; }
   </style>
 </head>
 <body>
@@ -30,7 +34,10 @@
   <h1>🌍 Smart Landslide Early Warning System</h1>
   <div class="subtitle">Real-time Vibration & Soil Moisture Monitoring with False-Alarm Filter</div>
 
-  <button id="soundBtn" class="btn-alarm" onclick="enableAudio()">🔇 Click here to Enable Siren Audio</button>
+  <div class="controls">
+    <button id="soundBtn" class="btn btn-sound" onclick="enableAudio()">🔇 Enable Siren Audio</button>
+    <button id="demoBtn" class="btn btn-demo" onclick="toggleDemo()">🧪 Simulate Landslide (Demo)</button>
+  </div>
 
   <div id="statusBox" class="status-box">
     ✅ SAFE: Ground Conditions Normal
@@ -64,6 +71,7 @@
   const readAPIKey = "S1XVNC5239JMPKHS";
 
   let audioEnabled = false;
+  let isDemoMode = false;
   let highVibCount = 0;
   let mapInitialized = false;
   let map;
@@ -71,8 +79,26 @@
   function enableAudio() {
     audioEnabled = true;
     const btn = document.getElementById("soundBtn");
-    btn.innerText = "🔊 Siren Audio Armed & Ready";
+    btn.innerText = "🔊 Siren Audio Ready";
     btn.classList.add("active");
+  }
+
+  function toggleDemo() {
+    isDemoMode = !isDemoMode;
+    const btn = document.getElementById("demoBtn");
+    if (isDemoMode) {
+      enableAudio();
+      btn.innerText = "⏹️ Stop Demo (Back to Live Sensor)";
+      btn.classList.add("active");
+      highVibCount = 0;
+      updateUI(6.85, 85);
+      setTimeout(() => { if (isDemoMode) updateUI(7.40, 88); }, 2500);
+    } else {
+      btn.innerText = "🧪 Simulate Landslide (Demo)";
+      btn.classList.remove("active");
+      highVibCount = 0;
+      fetchData();
+    }
   }
 
   function playSiren() {
@@ -113,7 +139,41 @@
     L.polyline(safeRoute, { color: '#10b981', weight: 6 }).addTo(map);
   }
 
+  function updateUI(vib, soil) {
+    document.getElementById("vibVal").innerText = vib.toFixed(2);
+    document.getElementById("soilVal").innerText = soil;
+
+    const dangerThreshold = soil > 70 ? 2.5 : 4.0;
+    const statusBox = document.getElementById("statusBox");
+    const filterNote = document.getElementById("filterNote");
+    const mapSection = document.getElementById("map-section");
+
+    if (vib >= dangerThreshold) {
+      highVibCount++;
+      if (highVibCount === 1) {
+        statusBox.className = "status-box status-warning";
+        statusBox.innerText = "⚠️ CAUTION: Sudden Tremor Detected (Verifying...)";
+        filterNote.innerHTML = "🛡️ <b>AI Filter Active:</b> Checking if vibration persists to rule out heavy trucks.";
+      } else {
+        statusBox.className = "status-box status-danger";
+        statusBox.innerText = "🚨 DANGER: HIGH LANDSLIDE RISK! EVACUATE NOW!";
+        filterNote.innerHTML = "🚨 <b>CONFIRMED:</b> Sustained ground movement detected. Evacuation map unlocked.";
+        mapSection.style.display = "block";
+        initMap();
+        setTimeout(() => { map.invalidateSize(); }, 200);
+        playSiren();
+      }
+    } else {
+      highVibCount = 0;
+      statusBox.className = "status-box";
+      statusBox.innerText = "✅ SAFE: Ground Conditions Normal";
+      filterNote.innerHTML = `🛡️ <b>AI Filter Status:</b> Normal. Current trigger threshold is <b>${dangerThreshold} m/s²</b> (adjusted by ${soil}% soil moisture).`;
+      mapSection.style.display = "none";
+    }
+  }
+
   async function fetchData() {
+    if (isDemoMode) return;
     try {
       const host = "api." + "thingspeak" + ".com";
       const url = `https://${host}/channels/${channelID}/feeds/last.json?api_key=${readAPIKey}`;
@@ -122,37 +182,7 @@
 
       const vib = parseFloat(data.field1) || 0;
       const soil = parseInt(data.field2) || 0;
-
-      document.getElementById("vibVal").innerText = vib.toFixed(2);
-      document.getElementById("soilVal").innerText = soil;
-
-      const dangerThreshold = soil > 70 ? 2.5 : 4.0;
-      const statusBox = document.getElementById("statusBox");
-      const filterNote = document.getElementById("filterNote");
-      const mapSection = document.getElementById("map-section");
-
-      if (vib >= dangerThreshold) {
-        highVibCount++;
-        if (highVibCount === 1) {
-          statusBox.className = "status-box status-warning";
-          statusBox.innerText = "⚠️ CAUTION: Sudden Tremor Detected (Verifying...)";
-          filterNote.innerHTML = "🛡️ <b>AI Filter Active:</b> Checking if vibration persists to rule out heavy trucks.";
-        } else {
-          statusBox.className = "status-box status-danger";
-          statusBox.innerText = "🚨 DANGER: HIGH LANDSLIDE RISK! EVACUATE NOW!";
-          filterNote.innerHTML = "🚨 <b>CONFIRMED:</b> Sustained ground movement detected. Evacuation map unlocked.";
-          mapSection.style.display = "block";
-          initMap();
-          setTimeout(() => { map.invalidateSize(); }, 200);
-          playSiren();
-        }
-      } else {
-        highVibCount = 0;
-        statusBox.className = "status-box";
-        statusBox.innerText = "✅ SAFE: Ground Conditions Normal";
-        filterNote.innerHTML = `🛡️ <b>AI Filter Status:</b> Normal. Current trigger threshold is <b>${dangerThreshold} m/s²</b> (adjusted by ${soil}% soil moisture).`;
-        mapSection.style.display = "none";
-      }
+      updateUI(vib, soil);
     } catch (e) {
       console.log("Waiting for data...", e);
     }
