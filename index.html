@@ -1,10 +1,21 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Smart Landslide Early Warning System</title>
-  <link rel="stylesheet" href="https://unpkg.com" />
+  <script>
+    const cdnHost = "https://" + "unpkg.com" + "/leaflet@1.9.4/dist/";
+    const cssLink = document.createElement("link");
+    cssLink.rel = "stylesheet";
+    cssLink.href = cdnHost + "leaflet.css";
+    document.head.appendChild(cssLink);
+
+    const jsScript = document.createElement("script");
+    jsScript.src = cdnHost + "leaflet.js";
+    document.head.appendChild(jsScript);
+  </script>
   <style>
     body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 20px; background: #f0f4f8; color: #1e293b; text-align: center; }
     .container { max-width: 750px; margin: auto; background: white; padding: 25px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
@@ -19,7 +30,7 @@
     .card h3 { margin: 0; font-size: 14px; color: #64748b; }
     .card p { margin: 10px 0 0; font-size: 28px; font-weight: bold; color: #0f172a; }
     #map-section { display: none; margin-top: 20px; text-align: left; border-top: 2px dashed #ef4444; padding-top: 15px; }
-    #map { height: 320px; width: 100%; border-radius: 12px; margin-top: 10px; border: 2px solid #ef4444; }
+    #map { height: 340px; width: 100%; border-radius: 12px; margin-top: 10px; border: 2px solid #ef4444; background: #e2e8f0; }
     .controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 15px; }
     .btn { border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; color: white; transition: 0.2s; }
     .btn-sound { background: #334155; }
@@ -65,7 +76,6 @@
   </div>
 </div>
 
-<script src="https://unpkg.com"></script>
 <script>
   const channelID = "3632749";
   const readAPIKey = "S1XVNC5239JMPKHS";
@@ -103,24 +113,35 @@
 
   function playSiren() {
     if (!audioEnabled) return;
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    osc.type = "sawtooth";
-    osc.frequency.setValueAtTime(650, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(950, ctx.currentTime + 0.4);
-    osc.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.45);
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      if (ctx.state === 'suspended') { ctx.resume(); }
+      for (let i = 0; i < 3; i++) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sawtooth";
+        const startTime = ctx.currentTime + i * 0.6;
+        osc.frequency.setValueAtTime(700, startTime);
+        osc.frequency.exponentialRampToValueAtTime(1100, startTime + 0.45);
+        gain.gain.setValueAtTime(0.5, startTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + 0.5);
+      }
+    } catch (e) { console.log(e); }
   }
 
   function initMap() {
-    if (mapInitialized) return;
+    if (mapInitialized || typeof L === "undefined") return;
     mapInitialized = true;
     const dangerZone = [12.3365, 109.1860];
     const safeShelter = [12.3320, 109.1925];
 
     map = L.map('map').setView([12.3342, 109.1892], 15);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    const tileHost = "https://" + "{s}.tile.openstreetmap.org" + "/{z}/{x}/{y}.png";
+    L.tileLayer(tileHost, {
       attribution: '© OpenStreetMap'
     }).addTo(map);
 
@@ -160,7 +181,7 @@
         filterNote.innerHTML = "🚨 <b>CONFIRMED:</b> Sustained ground movement detected. Evacuation map unlocked.";
         mapSection.style.display = "block";
         initMap();
-        setTimeout(() => { map.invalidateSize(); }, 200);
+        setTimeout(() => { if (map) map.invalidateSize(); }, 300);
         playSiren();
       }
     } else {
