@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -85,147 +84,110 @@
   <div class="ai-box">
     <h3 id="aiTitle">🤖 AI Survival & Safety Assistant (Offline Ready)</h3>
     <div class="ai-chips">
-      <button class="chip" onclick="askPreset('inside')">🏠 Trapped inside house?</button>
-      <button class="chip" onclick="askPreset('outside')">🏃 Running outdoors?</button>
-      <button class="chip" onclick="askPreset('kit')">🎒 Emergency bag?</button>
-      <button class="chip" onclick="askPreset('signs')">⚠️ Early warning signs?</button>
+      <button class="chip" onclick="askPreset('inside')">🏠 Inside house</button>
+      <button class="chip" onclick="askPreset('outside')">🏃 Outdoors</button>
+      <button class="chip" onclick="askPreset('car')">🚗 Mountain pass</button>
+      <button class="chip" onclick="askPreset('aid')">🩹 First aid</button>
+      <button class="chip" onclick="askPreset('kit')">🎒 Go-bag</button>
+      <button class="chip" onclick="askPreset('signs')">⚠️ Warning signs</button>
     </div>
     <div class="ai-input-row">
       <input type="text" id="aiInput" class="ai-input" placeholder="Ask about landslide safety..." onkeypress="if(event.key==='Enter') askCustom()">
       <button class="ai-send" onclick="askCustom()">Ask</button>
     </div>
-    <div class="ai-reply" id="aiReply">Hello! I am your AI Landslide Safety Assistant. Tap a question above or type your own.</div>
+    <div class="ai-reply" id="aiReply">Hello! Ask me anything about landslide safety, driving on mountain passes, first aid, or how this system works.</div>
   </div>
 </div>
 <script>
-  const channelID = "3632749";
-  const readAPIKey = "S1XVNC5239JMPKHS";
+  const channelID = "3632749", readAPIKey = "S1XVNC5239JMPKHS";
   let lang = "en", audioEnabled = false, isDemoMode = false, highVibCount = 0, mapInitialized = false, map, lastVib = 0, lastSoil = 0;
 
   const dict = {
-    en: {
-      langBtn: "🌐 Tiếng Việt", title: "🌍 Smart Landslide AI Early Warning", sub: "IoT Ground Monitoring, AI False-Alarm Filter & Safe Escape Routing",
-      vib: "GROUND VIBRATION", soil: "SOIL MOISTURE", safe: "✅ SAFE: Ground Conditions Normal", caution: "⚠️ CAUTION: Sudden Tremor (Verifying...)",
-      danger: "🚨 DANGER: HIGH LANDSLIDE RISK! EVACUATE!", mapTitle: "🚨 EMERGENCY EVACUATION ROUTE",
-      mapDesc: "Follow the <b>green safe path</b> away from the slope to the Community Shelter.",
-      aiTitle: "🤖 AI Survival & Safety Assistant (Offline Ready)", aiDefault: "Hello! I am your AI Landslide Safety Assistant. Tap a question above or type your own."
-    },
-    vi: {
-      langBtn: "🌐 English", title: "🌍 Hệ Thống AI Cảnh Báo Sạt Lở Sớm", sub: "Giám sát IoT thời gian thực, Lọc báo động giả & Chỉ đường sơ tán",
-      vib: "ĐỘ RUNG MẶT ĐẤT", soil: "ĐỘ ẨM ĐẤT", safe: "✅ AN TOÀN: Mặt đất ổn định", caution: "⚠️ CHÚ Ý: Phát hiện rung chấn (Đang xác minh...)",
-      danger: "🚨 NGUY HIỂM: NGUY CƠ SẠT LỞ CAO! SƠ TÁN NGAY!", mapTitle: "🚨 BẢN ĐỒ ĐƯỜNG ĐI SƠ TÁN KHẨN CẤP",
-      mapDesc: "Di chuyển theo <b>tuyến đường xanh an toàn</b> rời khỏi sườn đồi đến Điểm Trú Ẩn.",
-      aiTitle: "🤖 Trợ Lý AI Hướng Dẫn Sinh Tồn (Dùng được khi mất mạng)", aiDefault: "Xin chào! Tôi là Trợ lý AI An toàn Sạt lở. Hãy bấm câu hỏi gợi ý hoặc nhập câu hỏi của bạn."
-    }
+    en: { langBtn: "🌐 Tiếng Việt", title: "🌍 Smart Landslide AI Early Warning", sub: "IoT Ground Monitoring, AI False-Alarm Filter & Safe Escape Routing", vib: "GROUND VIBRATION", soil: "SOIL MOISTURE", safe: "✅ SAFE: Ground Conditions Normal", caution: "⚠️ CAUTION: Sudden Tremor (Verifying...)", danger: "🚨 DANGER: HIGH LANDSLIDE RISK! EVACUATE!", mapTitle: "🚨 EMERGENCY EVACUATION ROUTE", mapDesc: "Follow the <b>green safe path</b> away from the slope to the Community Shelter.", aiTitle: "🤖 AI Survival & Safety Assistant (Offline Ready)", aiDefault: "Hello! Ask me anything about landslide safety, driving on mountain passes, first aid, or how this system works." },
+    vi: { langBtn: "🌐 English", title: "🌍 Hệ Thống AI Cảnh Báo Sạt Lở Sớm", sub: "Giám sát IoT thời gian thực, Lọc báo động giả & Chỉ đường sơ tán", vib: "ĐỘ RUNG MẶT ĐẤT", soil: "ĐỘ ẨM ĐẤT", safe: "✅ AN TOÀN: Mặt đất ổn định", caution: "⚠️ CHÚ Ý: Phát hiện rung chấn (Đang xác minh...)", danger: "🚨 NGUY HIỂM: NGUY CƠ SẠT LỞ CAO! SƠ TÁN NGAY!", mapTitle: "🚨 BẢN ĐỒ ĐƯỜNG ĐI SƠ TÁN KHẨN CẤP", mapDesc: "Di chuyển theo <b>tuyến đường xanh an toàn</b> rời khỏi sườn đồi đến Điểm Trú Ẩn.", aiTitle: "🤖 Trợ Lý AI Hướng Dẫn Sinh Tồn (Hoạt động cả khi mất mạng)", aiDefault: "Xin chào! Hãy hỏi tôi bất cứ điều gì về kỹ năng thoát hiểm, đi đường đèo, sơ cứu hoặc cách hệ thống hoạt động." }
   };
 
   function toggleLang() {
     lang = lang === "en" ? "vi" : "en";
     const t = dict[lang];
-    document.getElementById("langBtn").innerText = t.langBtn;
-    document.getElementById("titleTxt").innerText = t.title;
-    document.getElementById("subTxt").innerText = t.sub;
-    document.getElementById("vibLabel").innerText = t.vib;
-    document.getElementById("soilLabel").innerText = t.soil;
-    document.getElementById("mapTitle").innerText = t.mapTitle;
-    document.getElementById("mapDesc").innerHTML = t.mapDesc;
-    document.getElementById("aiTitle").innerText = t.aiTitle;
-    document.getElementById("aiReply").innerText = t.aiDefault;
+    document.getElementById("langBtn").innerText = t.langBtn; document.getElementById("titleTxt").innerText = t.title; document.getElementById("subTxt").innerText = t.sub;
+    document.getElementById("vibLabel").innerText = t.vib; document.getElementById("soilLabel").innerText = t.soil; document.getElementById("mapTitle").innerText = t.mapTitle;
+    document.getElementById("mapDesc").innerHTML = t.mapDesc; document.getElementById("aiTitle").innerText = t.aiTitle; document.getElementById("aiReply").innerText = t.aiDefault;
     updateUI(lastVib, lastSoil);
   }
 
-  function askPreset(type) {
-    const replies = {
-      inside: { en: "🏠 <b>Inside house:</b> Move to the highest floor or under a sturdy table away from hillside windows. Cover your head and call 112.", vi: "🏠 <b>Trong nhà:</b> Lên tầng cao nhất hoặc chui xuống gầm bàn chắc chắn, tránh xa cửa sổ phía sườn đồi. Che đầu và gọi 112." },
-      outside: { en: "🏃 <b>Outdoors:</b> Run sideways out of the landslide path—never run downhill! Move to high, stable ground.", vi: "🏃 <b>Ngoài trời:</b> Chạy chếch sang hai bên vuông góc hướng đất trượt—không chạy xuôi dốc! Tìm nơi đất cao, cứng." },
-      kit: { en: "🎒 <b>Go-Bag:</b> Water, dry food, flashlight, whistle, first-aid kit, power bank, ID in waterproof bag.", vi: "🎒 <b>Túi cứu sinh:</b> Nước uống, lương khô, đèn pin, còi, thuốc y tế, sạc dự phòng, giấy tờ bọc túi chống nước." },
-      signs: { en: "⚠️ <b>Warning signs:</b> Wall/ground cracks, tilting poles, muddy stream water, loud rumbling sounds.", vi: "⚠️ <b>Dấu hiệu sớm:</b> Nứt tường/đất, cột điện nghiêng, nước suối đục ngầu đột ngột, tiếng ầm ầm từ núi." }
-    };
-    document.getElementById("aiReply").innerHTML = replies[type][lang];
-  }
+  const kb = [
+    { k: ["inside", "house", "home", "trapped", "nhà", "kẹt"], en: "🏠 <b>Trapped Indoors:</b> Move to the highest floor or hide under a sturdy table away from hillside windows. Protect your head and call 112.", vi: "🏠 <b>Kẹt trong nhà:</b> Chạy lên tầng cao nhất hoặc chui xuống gầm bàn chắc chắn, tránh xa cửa sổ phía sườn đồi. Che đầu và gọi 112." },
+    { k: ["outside", "run", "outdoor", "chạy", "ngoài"], en: "🏃 <b>Outdoors:</b> Run sideways (perpendicular) out of the landslide path—never run downhill! Move to high, solid ground.", vi: "🏃 <b>Ở ngoài trời:</b> Chạy chếch sang hai bên vuông góc hướng đất trượt—không chạy xuôi dốc! Tìm nơi đất cao, cứng." },
+    { k: ["car", "drive", "road", "pass", "xe", "đèo", "lái"], en: "🚗 <b>Mountain Passes:</b> Watch for fallen rocks or muddy water on the road. Stop far from steep cliffs, turn on hazard lights, and exit if ground shakes.", vi: "🚗 <b>Đi đường đèo:</b> Quan sát đá lăn, nước bùn tràn đường. Dừng xe cách xa vách núi, bật đèn khẩn cấp và rời xe nếu đất rung." },
+    { k: ["aid", "hurt", "injur", "bleed", "cứu", "thương", "máu"], en: "🩹 <b>First Aid:</b> Check breathing, press clean cloth to stop bleeding, keep warm, and do not move neck/back injury victims unless danger persists.", vi: "🩹 <b>Sơ cứu:</b> Kiểm tra nhịp thở, ép vải sạch cầm máu, giữ ấm và không di chuyển người nghi chấn thương cột sống trừ khi đất tiếp tục sạt." },
+    { k: ["bag", "kit", "prepare", "túi", "chuẩn bị", "đồ"], en: "🎒 <b>Emergency Go-Bag:</b> Water, dry food, flashlight, whistle, first-aid kit, power bank, waterproof-sealed ID documents, and raincoats.", vi: "🎒 <b>Túi cứu sinh:</b> Nước uống, lương khô, đèn pin, còi cứu hộ, thuốc y tế, sạc dự phòng, giấy tờ bọc túi chống nước và áo mưa." },
+    { k: ["sign", "early", "predict", "dấu hiệu", "nhận biết", "sớm"], en: "⚠️ <b>Warning Signs:</b> New wall/road cracks, tilting trees/poles, clear streams turning muddy, and deep rumbling sounds from the hill.", vi: "⚠️ <b>Dấu hiệu sớm:</b> Vết nứt tường/đất, cây cối nghiêng, nước suối đột ngột đục ngầu và tiếng ầm ầm từ lòng núi." },
+    { k: ["how", "work", "filter", "ai", "hoạt động", "lọc"], en: "🛡️ <b>How It Works:</b> ESP32 measures vibration & moisture. Our AI filter ignores brief 1-cycle truck shakes (Yellow) and triggers Red alarm + Map when shaking persists.", vi: "🛡️ <b>Cách hoạt động:</b> ESP32 đo rung & độ ẩm. Bộ lọc AI bỏ qua rung ngắn 1 nhịp do xe tải (Vàng) và hú còi Đỏ + mở bản đồ khi rung kéo dài." },
+    { k: ["phone", "number", "sos", "call", "số", "gọi", "khẩn"], en: "📞 <b>SOS Numbers:</b> <b>112</b> (Search & Rescue), <b>113</b> (Police), <b>114</b> (Fire & Disaster Rescue), <b>115</b> (Ambulance).", vi: "📞 <b>Số khẩn cấp:</b> <b>112</b> (Tìm kiếm cứu nạn), <b>113</b> (Công an), <b>114</b> (Cứu hỏa & Cứu hộ), <b>115</b> (Cấp cứu y tế)." }
+  ];
 
+  function askPreset(t) { const item = kb.find(x => x.k.includes(t)) || kb[5]; document.getElementById("aiReply").innerHTML = item[lang]; }
   function askCustom() {
-    const q = document.getElementById("aiInput").value.toLowerCase();
-    if (!q.trim()) return;
-    if (q.includes("house") || q.includes("inside") || q.includes("nhà")) askPreset("inside");
-    else if (q.includes("run") || q.includes("outside") || q.includes("chạy")) askPreset("outside");
-    else if (q.includes("bag") || q.includes("kit") || q.includes("túi")) askPreset("kit");
-    else askPreset("signs");
+    const q = document.getElementById("aiInput").value.toLowerCase().trim(); if (!q) return;
+    const m = kb.find(x => x.k.some(w => q.includes(w)));
+    document.getElementById("aiReply").innerHTML = m ? m[lang] : (lang === "en" ? "🤖 Try asking about <i>house, outdoors, mountain pass, first aid, go-bag, warning signs, or SOS numbers</i>!" : "🤖 Hãy thử hỏi về <i>trong nhà, ngoài trời, đường đèo, sơ cứu, túi cứu sinh, dấu hiệu sạt lở, hoặc số khẩn cấp</i>!");
     document.getElementById("aiInput").value = "";
   }
 
-  function enableAudio() {
-    audioEnabled = true;
-    const btn = document.getElementById("soundBtn");
-    btn.innerText = "🔊 Siren Ready";
-    btn.classList.add("active");
-  }
+  function enableAudio() { audioEnabled = true; const b = document.getElementById("soundBtn"); b.innerText = "🔊 Siren Ready"; b.classList.add("active"); }
 
   function toggleDemo() {
-    isDemoMode = !isDemoMode;
-    const btn = document.getElementById("demoBtn");
+    isDemoMode = !isDemoMode; const b = document.getElementById("demoBtn");
     if (isDemoMode) {
-      enableAudio();
-      btn.innerText = "⏹️ Stop Demo";
-      btn.classList.add("active");
-      highVibCount = 0;
-      updateUI(6.85, 85);
-      setTimeout(() => { if (isDemoMode) updateUI(7.40, 88); }, 2500);
+      enableAudio(); b.innerText = "⏹️ Stop Demo"; b.classList.add("active"); highVibCount = 0;
+      updateUI(6.85, 85); setTimeout(() => { if (isDemoMode) updateUI(7.40, 88); }, 2500);
     } else {
-      btn.innerText = "🧪 Simulate Landslide (Demo)";
-      btn.classList.remove("active");
-      highVibCount = 0;
-      fetchData();
+      b.innerText = "🧪 Simulate Landslide (Demo)"; b.classList.remove("active"); highVibCount = 0;
+      updateUI(0, 30); fetchData();
     }
   }
 
   function playSiren() {
     if (!audioEnabled) return;
     try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      if (ctx.state === 'suspended') ctx.resume();
+      const ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume();
       for (let i = 0; i < 3; i++) {
-        const osc = ctx.createOscillator(), gain = ctx.createGain();
-        osc.type = "sawtooth";
-        const t0 = ctx.currentTime + i * 0.6;
-        osc.frequency.setValueAtTime(700, t0);
-        osc.frequency.exponentialRampToValueAtTime(1100, t0 + 0.45);
-        gain.gain.setValueAtTime(0.5, t0);
-        osc.connect(gain); gain.connect(ctx.destination);
-        osc.start(t0); osc.stop(t0 + 0.5);
+        const osc = ctx.createOscillator(), gain = ctx.createGain(); osc.type = "sawtooth"; const t0 = ctx.currentTime + i * 0.6;
+        osc.frequency.setValueAtTime(700, t0); osc.frequency.exponentialRampToValueAtTime(1100, t0 + 0.45);
+        gain.gain.setValueAtTime(0.5, t0); osc.connect(gain); gain.connect(ctx.destination); osc.start(t0); osc.stop(t0 + 0.5);
       }
     } catch (e) {}
   }
 
   function initMap() {
-    if (mapInitialized || typeof L === "undefined") return;
-    mapInitialized = true;
+    if (mapInitialized || typeof L === "undefined") return; mapInitialized = true;
     const pt = (s) => s.split(",").map(Number);
-    const dangerZone = pt("12.3365,109.1860"), safeShelter = pt("12.3320,109.1925");
+    const dz = pt("12.3365,109.1860"), ss = pt("12.3320,109.1925");
     map = L.map('map').setView(pt("12.3342,109.1892"), 15);
     L.tileLayer("https://" + "{s}.tile.openstreetmap.org" + "/{z}/{x}/{y}.png", { attribution: '© OpenStreetMap' }).addTo(map);
-    L.circle(dangerZone, { color: 'red', fillColor: '#f03', fillOpacity: 0.4, radius: 180 }).addTo(map).bindPopup("<b>⚠️ Landslide Slope</b>").openPopup();
-    L.marker(safeShelter).addTo(map).bindPopup("<b>🏫 Safe Shelter</b>");
-    L.polyline([pt("12.3360,109.1865"), pt("12.3345,109.1885"), pt("12.3330,109.1905"), safeShelter], { color: '#10b981', weight: 6 }).addTo(map);
+    L.circle(dz, { color: 'red', fillColor: '#f03', fillOpacity: 0.4, radius: 180 }).addTo(map).bindPopup("<b>⚠️ Landslide Slope</b>").openPopup();
+    L.marker(ss).addTo(map).bindPopup("<b>🏫 Safe Shelter</b>");
+    L.polyline([pt("12.3360,109.1865"), pt("12.3345,109.1885"), pt("12.3330,109.1905"), ss], { color: '#10b981', weight: 6 }).addTo(map);
   }
 
   function updateUI(vib, soil) {
     lastVib = vib; lastSoil = soil;
-    document.getElementById("vibVal").innerText = vib.toFixed(2);
-    document.getElementById("soilVal").innerText = soil;
-    const threshold = soil > 70 ? 2.5 : 4.0, statusBox = document.getElementById("statusBox"), mapSection = document.getElementById("map-section"), t = dict[lang];
-    if (vib >= threshold) {
+    document.getElementById("vibVal").innerText = vib.toFixed(2); document.getElementById("soilVal").innerText = soil;
+    const th = soil > 70 ? 2.5 : 4.0, sb = document.getElementById("statusBox"), ms = document.getElementById("map-section"), t = dict[lang];
+    if (vib >= th) {
       highVibCount++;
-      if (highVibCount === 1) { statusBox.className = "status-box status-warning"; statusBox.innerText = t.caution; }
-      else { statusBox.className = "status-box status-danger"; statusBox.innerText = t.danger; mapSection.style.display = "block"; initMap(); setTimeout(() => { if (map) map.invalidateSize(); }, 300); playSiren(); }
-    } else { highVibCount = 0; statusBox.className = "status-box"; statusBox.innerText = t.safe; mapSection.style.display = "none"; }
+      if (highVibCount === 1) { sb.className = "status-box status-warning"; sb.innerText = t.caution; }
+      else { sb.className = "status-box status-danger"; sb.innerText = t.danger; ms.style.display = "block"; initMap(); setTimeout(() => { if (map) map.invalidateSize(); }, 300); playSiren(); }
+    } else { highVibCount = 0; sb.className = "status-box"; sb.innerText = t.safe; ms.style.display = "none"; }
   }
 
   async function fetchData() {
     if (isDemoMode) return;
     try {
-      const url = `https://thingspeak.com{channelID}/feeds/last.json?api_key=${readAPIKey}`;
-      const res = await fetch(url), data = await res.json();
+      const apiBase = "https://" + "https://thingspeak.com" + "/channels/";
+      const res = await fetch(apiBase + channelID + "/feeds/last.json?api_key=" + readAPIKey);
+      const data = await res.json();
       updateUI(parseFloat(data.field1) || 0, parseInt(data.field2) || 0);
     } catch (e) {}
   }
@@ -234,3 +196,4 @@
 </script>
 </body>
 </html>
+
