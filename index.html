@@ -193,6 +193,7 @@
   }
   setInterval(fetchData, 4000);
   fetchData();
+    if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
 </script>
 </body>
 </html>
