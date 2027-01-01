@@ -185,7 +185,7 @@
   async function fetchData() {
     if (isDemoMode) return;
     try {
-      const apiBase = "https://" + "https://thingspeak.com" + "/channels/";
+      const apiBase = "https://" + "api." + "thingspeak" + ".com/channels/";
       const res = await fetch(apiBase + channelID + "/feeds/last.json?api_key=" + readAPIKey);
       const data = await res.json();
       updateUI(parseFloat(data.field1) || 0, parseInt(data.field2) || 0);
