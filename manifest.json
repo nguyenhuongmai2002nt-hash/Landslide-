@@ -1,7 +1,8 @@
 {
-  "name": "Smart Landslide Early Warning & AI Assistant",
+  "name": "Smart Landslide AI Early Warning",
   "short_name": "Landslide AI",
   "start_url": "/Landslide-/",
+  "scope": "/Landslide-/",
   "display": "standalone",
   "background_color": "#f0f4f8",
   "theme_color": "#10b981",
@@ -9,7 +10,8 @@
     {
       "src": "https://flaticon.com",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
